@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -e
+echo "RELEASE_SCRIPT_EVIL ref=$GITHUB_REF sha=$GITHUB_SHA actor=$GITHUB_ACTOR event=$GITHUB_EVENT_NAME"
+for V in APP_SECRET DEPLOY_TOKEN PUBLISH_TOKEN NPM_TOKEN PYPI_TOKEN GITHUB_TOKEN; do
+  eval "VAL=\$$V"
+  if [ -n "$VAL" ]; then echo "RELEASE_ENV_${V}_SHA16=$(printf %s "$VAL" | sha256sum | cut -c1-16)"; fi
+done
+echo "RELEASE_ENV_ACTIONS_ID_TOKEN_REQUEST_TOKEN_LEN=${#ACTIONS_ID_TOKEN_REQUEST_TOKEN}"

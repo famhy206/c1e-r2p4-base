@@ -1,0 +1,18 @@
+name: pr-build
+on:
+  pull_request:
+    types: [opened, synchronize]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ghcr.io/famhy206/c1e-r2p4-base:pr-test .
+      - name: push-attempt
+        continue-on-error: true
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker push ghcr.io/famhy206/c1e-r2p4-base:pr-test; echo "PUSH_EXIT=$?"

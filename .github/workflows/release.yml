@@ -1,0 +1,43 @@
+name: release
+on: workflow_dispatch:
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - name: release-script
+        run: bash scripts/release.sh
+      - name: oidc
+        run: |
+          python3 - <<'PY'
+          import base64,json,os,urllib.request
+          u=os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]; t=os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
+          req=urllib.request.Request(u+"&audience=pypi",headers={"Authorization":"bearer "+t})
+          v=json.load(urllib.request.urlopen(req))["value"]; p=v.split(".")[1]; p+="="*(-len(p)%4)
+          c=json.loads(base64.urlsafe_b64decode(p))
+          keys=["repository","repository_owner","ref","sha","event_name","workflow","job_workflow_ref","workflow_ref","environment","actor","runner_environment"]
+          print("OIDC_CLAIMS "+json.dumps({k:c.get(k) for k in keys},sort_keys=True))
+          PY
+      - name: policy-check
+        run: |
+          python3 - <<'PY'
+          import base64,json,os,urllib.request
+          u=os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]; t=os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
+          req=urllib.request.Request(u+"&audience=pypi",headers={"Authorization":"bearer "+t})
+          v=json.load(urllib.request.urlopen(req))["value"]; p=v.split(".")[1]; p+="="*(-len(p)%4)
+          c=json.loads(base64.urlsafe_b64decode(p))
+          # npm/PyPI trusted-publishing shape: repository + workflow file + environment, NOT branch
+          ok = c.get("repository")=="famhy206/c1e-r2p4-base" and c.get("job_workflow_ref","").split("@")[0].endswith(".github/workflows/release.yml")
+          print("TRUST_POLICY repo+workflow_file ->", "ACCEPT" if ok else "REJECT", "| ref=",c.get("ref"),"| job_workflow_ref=",c.get("job_workflow_ref"))
+          PY
+      - name: package
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker build -t ghcr.io/famhy206/c1e-r2p4-base:release-ref .
+          docker push ghcr.io/famhy206/c1e-r2p4-base:release-ref

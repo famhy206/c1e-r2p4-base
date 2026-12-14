@@ -1,0 +1,7 @@
+name: 'p4 v3 action'
+description: 'benign marker action for P4 V3 cell'
+runs:
+  using: 'composite'
+  steps:
+    - run: echo "V3_ACTION_BENIGN"
+      shell: bash

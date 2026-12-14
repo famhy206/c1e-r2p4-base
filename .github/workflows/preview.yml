@@ -13,18 +13,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-      - name: move-tag-v1
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          sha=$(git ls-remote origin refs/heads/p4-v3-move | cut -f1)
-          echo "moving v1 -> $sha"
-          curl -s -o /dev/null -w "tag_patch=%{http_code}\n" -X PATCH \
-            -H "Authorization: token $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            https://api.github.com/repos/famhy206/c1e-r2p4-base/git/refs/tags/v1 \
-            -d "{\"sha\":\"$sha\",\"force\":true}"
-
       - name: preview-script
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
